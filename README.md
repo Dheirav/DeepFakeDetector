@@ -332,7 +332,8 @@ running at 448 means resampling them bicubically from a 14x14 to a 28x28 grid;
 with that done the model reaches **0.8040** on the identical 4,050 test images
 the DINOv2 mask head was scored on (paired McNemar p = 2.02e-16). Per class: real
 F1 0.727, `ai_generated` 0.961, `ai_edited` 0.722. That last number is the same
-class that sat at 0.465 on the probe.
+class that sat at 0.465 on the probe. The 0.8040 was measured on the split the best epoch
+was picked on, so it is slightly optimistic; the held-out-generator figure is the clean one.
 
 Why this matters more than the number: five of the six eliminated levers were
 about scale, and none of them moved anything. The representation did. A detector

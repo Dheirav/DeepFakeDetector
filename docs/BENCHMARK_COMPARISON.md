@@ -179,7 +179,9 @@ every in-domain column and is not chosen, because its mean held-out recall is
 The last row is the current model. It is trained on exactly the data the DINOv2
 mask head saw, so the two are a paired comparison on the same 4,050 test images:
 McNemar p = 2.02e-16, 0.7328 against 0.8040. Per class it is real F1 0.727,
-ai_generated 0.961, ai_edited 0.722.
+ai_generated 0.961, ai_edited 0.722. The 0.8040 was measured on the same split used to
+pick the best epoch, so it is slightly optimistic; the 72.3% held-out-generator figure
+is the clean one.
 
 Both jumps came from the representation and how it is fed. Six other levers were
 tested and eliminated with measurements: encoder capacity (p = 1.000), epochs
