@@ -9,7 +9,9 @@ dataset a file came from, not what was in the image**, and the first half of thi
 README is how I established that. The second half is the rebuild on data where
 that shortcut does not exist: 80.4% in-distribution, 72.3% mean recall on
 generators it never saw, eight levers tested along the way, and the photo of my
-own that it still gets wrong.
+own that it still gets wrong. The 80.4% was measured on the same split used to pick
+the best epoch, so it is slightly optimistic; the 72.3% held-out figure never
+touched selection and is clean.
 
 I started this because generative models have made it genuinely hard to know
 whether you can believe something you're looking at, and because a friend of mine
@@ -28,7 +30,8 @@ The rebuild on a corpus verified to carry no such shortcut is in
 [The rebuild](#the-rebuild). The first honest number was **65.8%** against the
 original 89%, and the gap between those two figures is the whole point of the
 project. The final model, a CLIP ViT-B/16 mask head, reaches **80.4%** on the same
-clean data, still below the original's headline and worth more than it. It says
+clean data, still below the original's headline and worth more than it. That 80.4% was measured
+on the split the best epoch was picked on, so it is slightly optimistic. It says
 "cannot tell" when unsure, and the first photo of mine I gave it was one of
 those: see [The test that started this](#the-test-that-started-this).
 

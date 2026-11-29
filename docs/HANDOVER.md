@@ -1,9 +1,9 @@
 # Handover
 
 The live state of the project. Read this first; the README is the account and
-may lag behind by a run or two, this file should not. Last updated 2026-11-05,
-on top of commit `5dd45701`; the calibration report, README section and this
-file's cleanup and calibration notes are uncommitted.
+may lag behind by a run or two, this file should not. Last updated 2026-11-29,
+on top of commit `101be07`, which holds the calibration report, the README section
+and this file's cleanup and calibration notes.
 
 ## What this is, in three sentences
 

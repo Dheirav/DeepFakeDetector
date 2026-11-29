@@ -262,6 +262,9 @@ remaining in-distribution errors concentrate.
 **The 80.4% is in-distribution.** It is a stratified random split within sampled
 sd15 shards, so it measures performance on a clean dataset rather than transfer.
 The cross-generator figures above are the transfer numbers, and they are lower.
+It was also measured on the same split used to pick the best epoch, so it is
+slightly optimistic, while the 72.3% held-out figure was never used for selection
+and is clean.
 
 **The training set is 7 percent of the dataset's.** 13,500 images against
 200,000 in the paper. Doubling the data during the DINOv2 experiments changed
