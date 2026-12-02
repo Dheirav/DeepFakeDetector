@@ -1,5 +1,11 @@
 # Quick Start Guide
 
+> **This is the quick start for the original system.** It describes the 77,865 image,
+> 20 source corpus in which every source maps to exactly one class, so the model
+> learned which dataset a file came from. The current model does not train on it.
+> To run the current model see "Using the current model" in `../README.md`, and for
+> the live state see `HANDOVER.md`.
+
 ## Status: ✅ Dataset Built — Ready for Training
 
 The dataset is fully constructed and exported. **No pipeline runs are required to start training.**

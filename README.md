@@ -492,6 +492,26 @@ epoch with the best accuracy there and has no separate validation split, so
 selection and are the cleaner numbers, but each has 400 images, which puts every
 cell about 4.5 points either side of its value.
 
+### A lead not yet followed: twin photographs
+
+Nearly all of the model's errors are real versus edited, and one measurement
+suggests why. OpenSDI keeps each edited photograph's original in the real class
+under the same file stem: 935 of the 4,500 edited images have one, and outside
+the edit the two differ by 2.5 out of 255 (median of 60 pairs), against 83.6
+for unrelated real images. The balanced runs happen to contain only 274 of those pairs, and the
+random split puts 109 of them on opposite sides of the train and test line. On
+those twins the model scored 0.43 on edited (56 images) and 0.49 on real (53),
+against about 0.72 overall.
+
+This shows that when the model has seen one version of a photo it tends to give
+the other the same label, which means it is partly recognising the photograph and
+not the edit. It is a post-hoc look at small subsets, so it is a reason to run an
+experiment and not a result. The experiment is written and has not been run: one
+arm trains with all 935 pairs intact, a control arm uses the same images and the
+identical test split but breaks the pairing in training, and a pair is never
+split across train and test. The details and commands are in
+[`docs/HANDOVER.md`](docs/HANDOVER.md).
+
 ### The test that started this
 
 The first photo I gave the rebuilt model was one I took at an event. The frozen
@@ -581,7 +601,7 @@ venv-linux/bin/python -m streamlit run frontend/app.py
 # a folder of your own photos through the same model
 venv-linux/bin/python scripts/inference/predict_mask_head.py my_photos/
 
-# the tests: 46 in the files, 44 run by default; RUN_SLOW=1 adds the two that load the model
+# the tests: 68 in the files, 66 run by default; RUN_SLOW=1 adds the two that load the model
 venv-linux/bin/python -m unittest discover -s tests -t .
 ```
 
@@ -623,7 +643,9 @@ into the sidebar to compare models on the same upload.
 
 | | |
 |---|---|
-| `scripts/training/train_mask_head.py` | the model: frozen or partly fine-tuned encoder, mask decoder, classifier; `--unfreeze`, `--smooth-aug`, `--max-per-class` |
+| `scripts/training/train_mask_head.py` | the model: frozen or partly fine-tuned encoder, mask decoder, classifier; `--unfreeze`, `--smooth-aug`, `--max-per-class`, `--val-frac` (choose the epoch on validation, not test), `--pairs` (the twin-photograph experiment) |
+| `scripts/evaluation/calibration_report.py` | confusion matrix, calibration and bootstrap intervals from a run's saved probabilities; no model, no GPU |
+| `frontend/quality.py` | input quality gate: reads the raw file's size and JPEG quality before the re-encode and withholds or flags the verdict |
 | `scripts/training/train_linear_probe.py` | the probe baseline and the encoder-capacity comparison |
 | `scripts/evaluation/` | `mask_head_generalisation.py` (held-out generators), `mask_head_degradation.py`, `abstain_sweep.py`, `degradation_test.py` and `heldout_generator_test.py` (probe versions) |
 | `scripts/inference/predict_mask_head.py` | CLI for your own images |
@@ -631,7 +653,7 @@ into the sidebar to compare models on the same upload.
 | `dataset_builder/tools/convert_opensdi.py` | builds the clean corpus |
 | `frontend/` | Streamlit app; `mask_head.py` is the adapter, `config.py` picks the checkpoint |
 | `results/mask_head_*` | one directory per run, indexed in `results/README.md` |
-| `tools/` | progress readers for the long jobs |
+| `tools/` | progress readers for the long jobs, and `pair-experiment.sh`, which runs the two arms of the twin-photograph experiment |
 | `docs/BENCHMARK_COMPARISON.md` | against the OpenSDI paper |
 | `docs/LEGACY_PIPELINE.md` | the original system's manual |
 

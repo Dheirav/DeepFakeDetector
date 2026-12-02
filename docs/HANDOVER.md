@@ -1,9 +1,12 @@
 # Handover
 
 The live state of the project. Read this first; the README is the account and
-may lag behind by a run or two, this file should not. Last updated 2026-11-29,
-on top of commit `101be07`, which holds the calibration report, the README section
-and this file's cleanup and calibration notes.
+may lag behind by a run or two, this file should not. Last updated 2026-12-02,
+on top of commit `78887ca2`. Uncommitted: the `--pairs` option, `split.json`
+handling in `mask_head_degradation.py`, `tests/test_pairs.py`,
+`tools/pair-experiment.sh`, `tools/pair-progress.sh`, and the doc updates from
+that day. No training has been run since the headline model; every retrain
+below is still waiting on the GPU.
 
 ## What this is, in three sentences
 
@@ -61,6 +64,39 @@ verified, 6,233 files). `models/` is gitignored, so that copy is the only one;
 copy a folder back to rerun it. The `.venv/` was an empty duplicate of
 `venv-linux/` and was deleted.
 
+## Next, in order
+
+Everything below needs the GPU except item 3's preparation. Nothing has been run in
+the new modes yet, so the first epoch of the first arm is also the test of the code.
+
+1. **Run the pair experiment** when the GPU and about 3 to 5 GB of RAM are free:
+   `setsid nohup tools/pair-experiment.sh >/dev/null 2>&1 &`, watched with
+   `tools/pair-progress.sh --watch`. The control arm is the current recipe on the
+   new grouped split with the epoch chosen on validation, so it also gives the
+   first honest in-distribution number. Watch epoch 1 of the control arm before
+   leaving it. Check what else is running first; the machine is shared and has been
+   busy.
+2. **Evaluate both arms** the same way: `abstain_sweep.py --split val`,
+   `mask_head_generalisation.py`, `calibration_report.py`, then
+   `mask_head_degradation.py`, which reads `split.json`. Compare control and paired
+   with a paired McNemar on the shared test split, and judge them on the
+   real-versus-edited confusion and on twin recall, not accuracy alone. If paired
+   does not beat control, the twin lead is closed and should be written up as
+   such.
+3. **Run the real-photo test.** Put 30 or more unedited photos in
+   `my_photos/real/` (only you can supply them) and run
+   `scripts/inference/predict_mask_head.py my_photos/`. With 30 photos the 95
+   percent interval on the false-positive rate is about 16 points wide each way,
+   with 100 about 9. This is also the first run of the quality gate's CLI wiring
+   with a model.
+4. **Measure whether the quality gate helps.** Rerun the degradation grid with the
+   gate in front. Until then its thresholds are read off a grid where size and
+   quality were lowered together, and they are coarse.
+5. **Only if item 2 shows a gain,** consider downloading more OpenSDI shards for
+   more pairs. Whether more pairs exist is not verified.
+6. **Back up `results/mask_head_clipL448/best_model.pth`.** It is untracked and has
+   no copy; the ft4 checkpoint is already on the D drive.
+
 ## What is open
 
 1. **A false-positive rate on real photos from outside any dataset.** The one
@@ -87,6 +123,35 @@ copy a folder back to rerun it. The `.venv/` was an empty duplicate of
 4. **Localisation.** IoU 0.272 against the paper's 0.671, and the DINOv2 head
    that classifies worse localises better (0.385). Not pursued; one paragraph in
    LIMITATIONS.
+
+## The pair experiment (code written, not run)
+
+OpenSDI keeps each edited photograph's original in the real class under the same
+stem (`partial_<id>`): 935 of the 4,500 edited images have one, and pixels
+outside the edit differ by 2.5 of 255 (median of 60 pairs) against 83.6 for
+unrelated real images.
+The balanced runs use only 274 of those pairs (the first 4,500 sorted real
+images barely contain the originals), and the random split puts 109 of them
+across train and test. On those twins the headline model scored 0.43 on edited
+(n = 56) and 0.49 on real (n = 53) against about 0.72 overall, while pairs that
+were both in test scored 0.76 on edited (n = 25). That is a post-hoc look at
+small subsets, so read it as a lead, not a result. It fits the model following
+the photograph more than the edit, and real versus edited holds about 87 percent
+of all test errors (689 of 794).
+
+The experiment: `train_mask_head.py --pairs paired` puts all 935 originals in the
+real class and never splits a pair; `--pairs control` has the same pool and the
+identical test split but swaps the training-side originals for unrelated real
+images, so only the pairing differs. Both write `split.json` next to the
+checkpoint, and `mask_head_degradation.py` reads it. `tools/pair-experiment.sh`
+runs control then paired with `--val-frac 0.15`, started detached;
+`tools/pair-progress.sh --watch` shows each arm with an ETA from the measured
+rate. Dry run on the real corpus: test split 4,050 with 1,350 per class, no pair
+split across sets, 655 originals swapped in the control, `off` mode still
+reproduces the old test split exactly. The training loop itself has not been run
+in these modes. Compare the arms with a paired McNemar on the shared test split,
+and judge them on real-versus-edited confusion and twin recall, not accuracy
+alone. This test split is new, so none of the earlier runs are comparable to it.
 
 ## What is deliberately not going to be done
 
@@ -115,7 +180,7 @@ venv-linux/bin/python -m streamlit run frontend/app.py
 # your own photos
 venv-linux/bin/python scripts/inference/predict_mask_head.py my_photos/
 
-# tests: 59 in the files, 57 run by default; RUN_SLOW=1 adds the two that load the model on CPU
+# tests: 68 in the files, 66 run by default; RUN_SLOW=1 adds the two that load the model on CPU
 venv-linux/bin/python -m unittest discover -s tests -t .
 
 # retrain the headline model (about 90 minutes on the RTX 4060 laptop GPU)
@@ -139,9 +204,10 @@ venv-linux/bin/python scripts/evaluation/abstain_sweep.py --run results/<name> -
 venv-linux/bin/python scripts/evaluation/mask_head_degradation.py --checkpoint results/<name>/best_model.pth
 ```
 
-Progress readers: `tools/train-progress.sh <log> --watch` and
-`tools/heldout-progress.sh <log> --watch`. Both derive the ETA from the measured
-rate and say so when there is no rate yet.
+Progress readers: `tools/train-progress.sh <log> --watch`,
+`tools/heldout-progress.sh <log> --watch`, and `tools/pair-progress.sh --watch`
+for the two-arm pair experiment. All derive the ETA from the measured rate and
+say so when there is no rate yet; the second pair arm has none until it runs.
 
 ## Things that will bite you
 
@@ -169,7 +235,7 @@ rate and say so when there is no rate yet.
 
 ## Where the data is
 
-`data_sources/` (3.8 GB, not in git): `opensdi_large/` is the training corpus
+`data_sources/` (2.1 GB since the old `ai_generated` downloads were archived, not in git): `opensdi_large/` is the training corpus
 (12,175 real / 4,500 / 4,500, of which the balanced runs use the first 4,500 of
 each in sorted order), `opensdi_large_masks/` its masks, `heldout/{flux,sd15,
 sd2,sd3,sdxl}` the cross-generator test sets at 400 per class where present,

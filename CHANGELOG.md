@@ -5,6 +5,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] — 2026-12-02
+
+### Added
+- `scripts/evaluation/calibration_report.py`: confusion matrix, expected calibration error and
+  2,000-resample bootstrap intervals from a run's saved probabilities. No model, no GPU.
+  Outputs `calibration.json` and two figures in the run directory.
+- `train_mask_head.py --val-frac`: choose the best epoch on a validation split carved out of the
+  training indices, and score the test split once. The test split does not move.
+  `abstain_sweep.py --split val` picks the abstain line on that split.
+- `frontend/quality.py`: input quality gate on the raw upload (short side and JPEG quality),
+  wired into the CLI (`--no-quality-gate`) and the UI. Thresholds are read off the degradation grid.
+- `train_mask_head.py --pairs {off,paired,control}`: the twin-photograph experiment, a grouped
+  split that never separates an edited image from its original, and a control with the pairing
+  broken on the training side. Every run now writes `split.json`; `mask_head_degradation.py` reads it.
+- `tools/pair-experiment.sh` and `tools/pair-progress.sh`.
+- Tests: 68 in the files (was 46) for the split, the quality gate and the pair modes.
+
+### Changed
+- `docs/HANDOVER.md`, `README.md`, `LIMITATIONS.md` and `results/README.md` carry the calibration
+  result, the optimistic-split caveat, the quality gate and the twin-photograph lead.
+- Old documents that quote the confounded numbers now carry a banner saying so.
+
+### Moved
+- Runs 03 to 16, 18, 20 to 26, `stage2_refiner`, `sweep_w150_100_150` and the old
+  `data_sources/ai_generated` downloads were moved to `/mnt/c/d_drive/projects/deepfake_archive/`
+  (checksum verified, 6,233 files). `models/` is gitignored, so that copy is the only one.
+- The empty duplicate `.venv/` was deleted; `venv-linux/` is the environment.
+
+---
+
 ## [Unreleased] — 2026-03-07
 
 ### Training — performance & correctness (`scripts/training/`)

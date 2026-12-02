@@ -230,8 +230,11 @@ The part that matters for the abstain rule: **coverage does not move.** The
 model answers 55% of clean images and 50% of 224/q50 images, while its accuracy
 when it does answer falls from 0.958 to 0.705. Its confidence is not a function
 of image quality, so the "cannot tell" verdict does not protect against a
-degraded input. It would need an explicit quality check in front of it, which
-it does not have. Full grid in `results/mask_head_clip448_balanced/degradation.json`.
+degraded input. A quality check in front of it now exists (`frontend/quality.py`,
+which reads the size and JPEG quality of the raw file and withholds the verdict
+under 256px or quality 65), but it was added after this grid, its bands are read
+off this grid with size and quality lowered together, and nothing has measured
+whether it helps. Full grid in `results/mask_head_clip448_balanced/degradation.json`.
 
 **It does not transfer well to unfamiliar generators.** The final CLIP mask head,
 trained on sd15, has `ai_generated` recall of 0.820 on sd2, 0.660 on sd3, 0.635 on
@@ -259,12 +262,27 @@ frame does not survive that resize; 0.722 on the CLIP mask head at 448px. That
 class is where all of the improvement in the project came from, and where the
 remaining in-distribution errors concentrate.
 
+**Real versus edited is where it fails, and it may be following the photograph.**
+25.5 percent of real test images are called edited and 25.6 percent of edited
+ones are called real, which is 689 of the 794 test errors (87 percent).
+OpenSDI keeps each edited photograph's original in the real class, 935 pairs,
+and the random split put 109 of the 274 pairs the balanced runs contain across
+train and test. On those twins the model scored 0.43 on edited (n = 56) and 0.49
+on real (n = 53) against about 0.72 overall, while pairs that were both in the
+test split scored 0.76 on edited (n = 25). That is a post-hoc look at small
+subsets, so it is a lead and not a result. It fits the model recognising the
+photograph and repeating the label it saw, and it means the test figure also has
+a small leak. A paired-against-control experiment is written and not yet run;
+see the pair experiment section of `docs/HANDOVER.md`.
+
 **The 80.4% is in-distribution.** It is a stratified random split within sampled
 sd15 shards, so it measures performance on a clean dataset rather than transfer.
 The cross-generator figures above are the transfer numbers, and they are lower.
 It was also measured on the same split used to pick the best epoch, so it is
 slightly optimistic, while the 72.3% held-out figure was never used for selection
-and is clean.
+and is clean. `train_mask_head.py --val-frac` now selects the epoch on a
+validation split and scores the test split once, but no run has used it yet, so
+the headline is still the optimistic one.
 
 **The training set is 7 percent of the dataset's.** 13,500 images against
 200,000 in the paper. Doubling the data during the DINOv2 experiments changed
@@ -294,6 +312,11 @@ probability of 0.90, chosen by measuring coverage against accuracy on the saved
 test probabilities: 56% of in-distribution images answered, 94% right when
 answered, and the confident-wrong rate on sd2 real photos falls from 6.8% to
 0.5%. That is a decision rule around an uncalibrated model, not calibration.
+Measured on the test split with `scripts/evaluation/calibration_report.py`, the
+expected calibration error is 0.060 (95 percent interval 0.052 to 0.073) and the
+mean top probability is 0.864 against 0.804 accuracy, so the model is
+overconfident, and about half the test images land in the top confidence bin. No
+recalibration has been fitted, and these figures share the split caveat above.
 
 **One real photo is not a false-positive rate.** The tablecloth case is a
 worked example. A set of 30 or more photos provably outside every dataset is

@@ -90,6 +90,15 @@ one-epoch checkpoint is deliberately not committed).
 | `mask_head_clip448_ft4/` | CLIP B/16 @448, last 4 blocks trained | 13,500 | 0.9015 | 0.401 | fine-tuning: +10 in-domain, held-out mean 0.723 to 0.657, flux `ai_generated` 0.647 to 0.240. Checkpoint (116 MB) not committed; see its README |
 | `mask_head_clip448_smoothaug/` | CLIP B/16 @448, smooth-patch aug | 13,500 | 0.7911 | 0.265 | negative: augmenting real images with smoothed regions hurt in-domain (p = 0.025) and held-out (0.689) |
 
+`mask_head_clip448_balanced/` also holds `calibration.json`, `calibration_confusion.png`
+and `calibration_reliability.png`, written by `scripts/evaluation/calibration_report.py`.
+Runs made with the current trainer also write `split.json`, the exact train, validation
+and test file lists. `mask_head_clip448_pairs_control/` and `mask_head_clip448_pairs_paired/`
+are the planned names for the twin-photograph experiment and do not exist yet (see
+`docs/HANDOVER.md`); their test split is new, so they are not comparable to the runs above.
+The weights for runs 03 to 16, 18 and 20 to 26 are no longer in `models/`; they were moved
+to `/mnt/c/d_drive/projects/deepfake_archive/models/` on 2026-10-26.
+
 `heldout_generators.json` and `heldout_probs_*.npy` in a directory are the
 leave-one-generator-out evaluation of that checkpoint on `data_sources/heldout`.
 The version in `mask_head_clip448/` is confounded by that run's real-heavy prior

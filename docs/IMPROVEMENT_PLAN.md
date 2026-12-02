@@ -1,5 +1,11 @@
 # Improvement Plan — Deepfake Detection Model
 
+> **Superseded, and its numbers are not results.** This plan is from March 2026 and
+> was written about the original ConvNeXt, which scored 86.85% by recognising which
+> dataset a file came from (`../LIMITATIONS.md` sections 1 to 8). Do not quote any
+> accuracy below. The current open items and the plan that replaced this one are in
+> `HANDOVER.md`.
+
 **Date:** March 8, 2026  
 **Current best:** `convnext_srm_focal` — 86.85% test accuracy, F1 macro 0.868  
 **Primary target:** Reduce Real ↔ AI-Edited boundary confusion

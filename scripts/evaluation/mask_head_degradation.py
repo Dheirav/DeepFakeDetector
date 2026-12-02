@@ -47,13 +47,22 @@ def main():
     from torchvision import transforms
     from training.train_mask_head import build_decoder, build_encoder
 
-    files, labels = [], []
-    for ci, cls in enumerate(CLASSES):
-        names = sorted(os.listdir(os.path.join(args.data_dir, cls)))[:args.max_per_class]
-        files += [os.path.join(args.data_dir, cls, f) for f in names]; labels += [ci] * len(names)
-    files, labels = np.array(files), np.array(labels)
-    _, te = train_test_split(np.arange(len(labels)), test_size=args.test_size,
-                             random_state=args.seed, stratify=labels)
+    split_json = os.path.join(os.path.dirname(args.checkpoint), "split.json")
+    if os.path.isfile(split_json):
+        # Runs from train_mask_head.py write their exact split; the --pairs modes
+        # cannot be rebuilt from a seed, and this keeps every run honest.
+        rel = json.load(open(split_json))["test"]
+        files = np.array([os.path.join(args.data_dir, r) for r in rel])
+        labels = np.array([CLASSES.index(r.split("/")[0]) for r in rel])
+        te = np.arange(len(files))
+    else:
+        files, labels = [], []
+        for ci, cls in enumerate(CLASSES):
+            names = sorted(os.listdir(os.path.join(args.data_dir, cls)))[:args.max_per_class]
+            files += [os.path.join(args.data_dir, cls, f) for f in names]; labels += [ci] * len(names)
+        files, labels = np.array(files), np.array(labels)
+        _, te = train_test_split(np.arange(len(labels)), test_size=args.test_size,
+                                 random_state=args.seed, stratify=labels)
     te = np.random.default_rng(args.seed).permutation(te)[:args.limit]
     paths, y = files[te], labels[te]
     print(f"  {len(paths)} held-out test images, class counts {np.bincount(y, minlength=3).tolist()}")

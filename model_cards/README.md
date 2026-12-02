@@ -11,7 +11,8 @@ One card per trained checkpoint. Each card documents architecture, training conf
 > **What does not verify:**
 > - **21 of 22 checkpoint paths named in these cards no longer exist.** `models/`
 >   was renamed to the numbered scheme in commit `a451d5d8` and the cards were
->   never updated. Only `models/sweep_w150_100_150/best_resnet18.pth` survives.
+>   never updated. Only `models/sweep_w150_100_150/best_resnet18.pth` survived,
+>   and since 2026-10-26 it is in `/mnt/c/d_drive/projects/deepfake_archive/models/`.
 >   Every storage total below is therefore describing files that are gone.
 > - **The sweep budget was 20 epochs, not 10** (`config.epochs: 20` in all eight).
 > - Two cards claim early stopping at patience 3; **`sweep_w200_080_150` and

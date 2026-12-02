@@ -1,6 +1,14 @@
 
 # Deepfake Detection Dataset — Design & Builder Pipeline
 
+> **This describes the original 20 source corpus, not the one the current model
+> uses.** Every source here maps to exactly one class, which made corpus identity a
+> perfect stand-in for the label (`../LIMITATIONS.md` section 1). The current model
+> trains on a slice of OpenSDI, described in "A dataset where the shortcut is
+> measurably absent" in `../README.md`. The raw `ai_generated` downloads for the
+> original corpus were moved to `/mnt/c/d_drive/projects/deepfake_archive/` on
+> 2026-10-26.
+
 This document outlines the dataset design specification and builder pipeline for a research-grade, multi-class deepfake detection system.
 
 ---

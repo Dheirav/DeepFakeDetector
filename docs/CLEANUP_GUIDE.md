@@ -1,5 +1,12 @@
 # File Cleanup Guide — Redundant Files & Superior Alternatives
 
+> **Stale, do not run the commands below.** This guide predates the rebuild. It
+> points at paths that do not exist in the current tree (`ui/`,
+> `models/best_model.pth`), and I have not checked the other files it tells you to
+> delete. The cleanup that was actually done, and why, is in the paragraph on the
+> original models in `HANDOVER.md`: unneeded model runs and old downloads were moved to the D
+> drive and checksum verified, and an empty duplicate `.venv/` was deleted.
+
 This document identifies redundant files in your project and recommends which ones to delete and which superior alternatives to use instead.
 
 ---

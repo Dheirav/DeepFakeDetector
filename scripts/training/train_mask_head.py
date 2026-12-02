@@ -233,6 +233,97 @@ def make_splits(labels, test_size, val_frac, seed):
     return tr, va, te
 
 
+PAIR_PREFIX = "partial_"
+
+
+def build_pool(listing, max_per_class, mode):
+    """The images a run draws from, as (class index, file name) entries.
+
+    listing  {class name: sorted file names}
+    mode     off      first max_per_class per class in sorted order (every run
+                      before this one; no pairing information)
+             paired   same sizes, but the real class starts with the original of
+                      every edited image that has one (same stem, `partial_`
+                      prefix; OpenSDI edits and keeps the same photograph), then
+                      is filled with the other real images in sorted order
+             control  identical pool to `paired`; the training-side pairing is
+                      broken afterwards by swap_train_originals
+
+    Returns entries, groups, reserve. `groups` gives a pair id to both members of
+    a pair and -1 to everything else (None for `off`), and `reserve` is the real
+    images outside the pool, which the control draws replacements from.
+
+    Why originals come first: the first 4,500 sorted real images contain only 274
+    of the 935 originals, and on those pairs split across train and test the
+    model got 0.43 (edited) and 0.49 (real) against about 0.72 overall, i.e. it
+    follows the photograph, not the edit.
+    """
+    cap = (lambda xs: xs[:max_per_class]) if max_per_class else (lambda xs: xs)
+    gen, edited = cap(listing["ai_generated"]), cap(listing["ai_edited"])
+    if mode == "off":
+        real = cap(listing["real"])
+        entries = ([(0, n) for n in real] + [(1, n) for n in gen] + [(2, n) for n in edited])
+        return entries, None, []
+    stem = lambda n: os.path.splitext(n)[0]
+    real_by_stem = {stem(n): n for n in listing["real"] if n.startswith(PAIR_PREFIX)}
+    originals = {}
+    for k, n in enumerate(edited):
+        if stem(n) in real_by_stem:
+            originals[stem(n)] = (k, real_by_stem[stem(n)])
+    orig_names = {rn for _, rn in originals.values()}
+    others = [n for n in listing["real"] if n not in orig_names]
+    n_other = (max_per_class - len(orig_names)) if max_per_class else len(others)
+    real = sorted(list(orig_names) + others[:n_other])
+    reserve = others[n_other:]
+    gid = {}
+    for g, (k, rn) in enumerate(originals.values()):
+        gid[(0, rn)] = g
+        gid[(2, edited[k])] = g
+    entries = ([(0, n) for n in real] + [(1, n) for n in gen] + [(2, n) for n in edited])
+    groups = np.array([gid.get(e, -1) for e in entries])
+    return entries, groups, reserve
+
+
+def make_group_splits(labels, groups, test_size, val_frac, seed):
+    """Like make_splits, but both members of a pair land on the same side.
+
+    The unit of splitting is the pair (or a single image). Pairs are their own
+    stratum, so test and train hold the same share of pairs, and the singles are
+    stratified by class as before. With equal singles per class the test split
+    stays class-balanced.
+    """
+    from sklearn.model_selection import train_test_split
+    labels, groups = np.asarray(labels), np.asarray(groups)
+    unit = np.where(groups >= 0, groups, groups.max() + 1 + np.arange(len(groups)))
+    uniq, first = np.unique(unit, return_index=True)
+    stratum = np.where(groups[first] >= 0, 3, labels[first])
+    u_tr, u_te = train_test_split(np.arange(len(uniq)), test_size=test_size,
+                                  random_state=seed, stratify=stratum)
+    u_va = np.array([], dtype=u_tr.dtype)
+    if val_frac:
+        u_tr, u_va = train_test_split(u_tr, test_size=val_frac, random_state=seed + 1,
+                                      stratify=stratum[u_tr])
+    where = lambda us: np.where(np.isin(unit, uniq[us]))[0]
+    return where(u_tr), where(u_va), where(u_te)
+
+
+def swap_train_originals(entries, groups, reserve, train_idx):
+    """The control arm: break the pairing on the training side only.
+
+    Every real original in `train_idx` is replaced by a real image from outside
+    the pool, so the control trains on the same number of images per class and
+    the same kind of real photographs, but no training image has a twin. The test
+    split is not touched, so it is identical to the paired arm's.
+    """
+    entries, spare = list(entries), [n for n in reserve if n.startswith(PAIR_PREFIX)]
+    swapped = 0
+    for j in train_idx:
+        if groups[j] >= 0 and entries[j][0] == 0:
+            entries[j] = (0, spare[swapped])
+            swapped += 1
+    return entries, swapped
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -260,6 +351,13 @@ def main():
                          "epoch is chosen on validation and the test split is scored "
                          "once, with the best weights. 0 keeps the old behaviour "
                          "(epoch chosen on the test split). Frozen encoder only.")
+    ap.add_argument("--pairs", choices=["off", "paired", "control"], default="off",
+                    help="off: the original pool and random split (every earlier run). "
+                         "paired: real class starts with the original of every edited "
+                         "image that has one, and a pair is never split across train and "
+                         "test. control: the same pool and the same test split, but the "
+                         "training-side originals are swapped for unrelated real images, "
+                         "so only the pairing differs. Changes the test split.")
     ap.add_argument("--out", default="results/mask_head")
     ap.add_argument("--unfreeze", type=int, default=0,
                     help="train the last N encoder blocks. Every eliminated lever "
@@ -299,17 +397,31 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     torch.manual_seed(args.seed)
 
-    files, labels = [], []
-    for ci, cls in enumerate(CLASSES):
-        d = os.path.join(args.data_dir, cls)
-        names = sorted(os.listdir(d))
-        if args.max_per_class:
-            names = names[:args.max_per_class]
-        for f in names:
-            files.append(os.path.join(d, f)); labels.append(ci)
-    files, labels = np.array(files), np.array(labels)
-    tr, va, te = make_splits(labels, args.test_size, args.val_frac, args.seed)
-    print(f"  {len(files)} images  train {len(tr)}  val {len(va)}  test {len(te)}")
+    listing = {c: sorted(os.listdir(os.path.join(args.data_dir, c))) for c in CLASSES}
+    entries, groups, reserve = build_pool(listing, args.max_per_class, args.pairs)
+    labels = np.array([ci for ci, _ in entries])
+    if args.pairs == "off":
+        tr, va, te = make_splits(labels, args.test_size, args.val_frac, args.seed)
+    else:
+        tr, va, te = make_group_splits(labels, groups, args.test_size, args.val_frac, args.seed)
+        n_pairs = int(len(set(groups[groups >= 0])))
+        side = lambda idx: set(groups[idx][groups[idx] >= 0])
+        straddle = len((side(tr) | side(va)) & side(te))
+        print(f"  pairs: {n_pairs}  in train {len(side(tr))}  val {len(side(va))}  test {len(side(te))}"
+              f"  split across sets {straddle}")
+        assert straddle == 0
+        if args.pairs == "control":
+            entries, n_swapped = swap_train_originals(entries, groups, reserve,
+                                                      np.concatenate([tr, va]))
+            print(f"  control: {n_swapped} training-side originals swapped for unrelated real images")
+    files = np.array([os.path.join(args.data_dir, CLASSES[ci], n) for ci, n in entries])
+    print(f"  {len(files)} images  train {len(tr)}  val {len(va)}  test {len(te)}  "
+          f"test class counts {np.bincount(labels[te], minlength=3).tolist()}")
+    # The exact split, next to the checkpoint, so evaluation scripts read it
+    # instead of rebuilding it (the pair modes cannot be rebuilt from a seed alone).
+    rel = lambda idx: [f"{CLASSES[entries[j][0]]}/{entries[j][1]}" for j in idx]
+    json.dump({"mode": args.pairs, "seed": args.seed, "train": rel(tr), "val": rel(va),
+               "test": rel(te)}, open(os.path.join(args.out, "split.json"), "w"))
 
     norm = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 
@@ -495,6 +607,7 @@ def main():
                "unfreeze": args.unfreeze, "enc_lr_scale": args.enc_lr_scale,
                "smooth_aug": args.smooth_aug,
                "val_frac": args.val_frac, "val_accuracy": val_accuracy,
+               "pairs": args.pairs,
                "selection_split": "val" if args.val_frac else "test",
                "note": ("frozen encoder; " if not args.unfreeze else
                         f"last {args.unfreeze} encoder blocks trained at "
