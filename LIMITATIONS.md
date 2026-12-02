@@ -329,7 +329,13 @@ editing-software tags, so the ground truth is not clean. Flagged photos do not
 differ in JPEG quality or size; by device the headline model flags none of 15
 iPhone 5s photos and 11 of 18 with no EXIF. The twin-photograph retraining made
 this worse (paired 43 of 102 called real, control 61), although it improved the
-OpenSDI numbers.
+OpenSDI numbers. Skipping the 512px q90 re-encode (`--raw`) lifts the headline
+model to 88 percent called real, but it also lets more unseen-generator fakes
+through (called anything but real: flux 0.69 to 0.56, sdxl 0.845 to 0.60, sd3
+0.715 to 0.635) and AUROC does not improve (0.797 to 0.778), so it moves the
+operating point and does not fix the model. The real class is too narrow: native
+COCO real photos separate from the same fakes at AUROC 0.933, phone photos at
+0.797.
 
 **The `ai_generated` cross-generator column has no control.** Both sd15 test shards
 sampled happened to hold `ai_edited`, so that column cannot separate "unseen

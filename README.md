@@ -545,7 +545,16 @@ answer, and 6 of those are wrong. The held-out `real` recall of 0.93 was measure
 on one generator's real images and did not predict this. The photos are one
 household's devices and some carry editing-software tags, so the figure is a
 first measurement and not a clean rate. The flagged photos do not differ in JPEG
-quality or size, and I do not yet know what they share.
+quality or size, and dropping the photos with editing-software tags changes the
+rate by two points. Skipping the 512px re-encode lifts it to 88 percent called real,
+which looked like a fix until I tested the other side: on 600 unseen-generator
+fakes kept exactly as shipped it lets more through (flux 0.69 to 0.56 called
+anything but real, sdxl 0.845 to 0.60, sd3 0.715 to 0.635), and the separation
+between my photos and those fakes does not improve (AUROC 0.797 to 0.778). So it
+moves where the line sits and does not make the model better, and the default
+stays as trained. What the evidence does support is that the model's idea of a
+real photograph is too narrow: COCO photos separate from the same fakes at 0.933,
+my phone photos at 0.797.
 
 ### What I take from this
 

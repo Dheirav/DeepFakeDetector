@@ -90,6 +90,27 @@ finishes, delete it from NEXT.md and record its result in this file.
    metadata, and any fix. The sample is `my_photos/real/` (102 photos, 6 per year,
    seed 42, ignored by git, never commit it); `my_photos/manifest.csv` lists the
    sources.
+
+   Checked afterwards: dropping the 9 photos with Picasa, Photoshop or Windows
+   Photo Viewer tags (13 with a broader list) moves the headline rate only from 69
+   to 71 percent called real, so edited photos in the sample are not the cause.
+   `predict_mask_head.py --raw` (skip the 512px q90 re-encode) lifts it to 88
+   percent (90 of 102; control 61 to 83, paired 43 to 74), with no photo going the
+   other way. But raw mode is a shift of the operating point and not better
+   separation: on 600 unseen-generator fakes kept as shipped (200 each from the
+   first `ai_generated` shard of flux, sdxl and sd3, 1248 by 832 and similar), the
+   share called anything but real falls from 0.69 to 0.56 (flux), 0.845 to 0.60
+   (sdxl) and 0.715 to 0.635 (sd3), and AUROC of p(real) for the 102 photos against
+   those fakes goes from 0.797 to 0.778 (bootstrap 0.75 to 0.83 and 0.73 to 0.82).
+   On the seen generator (sd15, 200 fakes and 200 real as shipped) both modes are
+   fine (balanced 0.950 and 0.955). So the default stays the re-encode, which
+   matches training. Against native COCO real photos the same fakes separate at
+   AUROC 0.933, so the model separates the training source's real photos well and
+   phone photos worse: the real class is too narrow. The cause of the re-encode
+   effect (the 512 by 512 squash distorts aspect ratio, q90 adds blocking) is a
+   hypothesis. The native fakes are one shard per generator and differ in size from
+   the real photos. `tools/native_extract.py` pulls shipped bytes from a shard;
+   `tools/native-progress.sh` follows the check.
 2. **The two first-person passages in the README** ("The rebuild" opening
    paragraph; "What I take from this") were drafted from the author's own
    account and should be read and edited by the author.

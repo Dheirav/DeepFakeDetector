@@ -30,6 +30,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   worse on 102 photos from outside OpenSDI (43 against 61 called real, p = 0.00004). Not adopted.
 - Real-photo false-positive rate: the headline model flags 32 of 102 own photos (27 as `ai_edited`);
   the earlier "one real photo in fourteen" figure was held-out recall on a single generator.
+- `--raw` raises real-photo recall (69 to 88 percent) but lowers unseen-generator fake detection
+  and does not improve AUROC (0.797 to 0.778): an operating-point shift, default unchanged.
+- Added `tools/native_extract.py` and `tools/native-progress.sh`.
 
 ### Changed
 - `docs/HANDOVER.md`, `README.md`, `LIMITATIONS.md` and `results/README.md` carry the calibration

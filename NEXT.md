@@ -32,32 +32,35 @@ ps -eo pid,pcpu,rss,etime,args --sort=-rss | head -5 | cut -c1-150
 df -h /mnt/c | tail -1      # the real free disk, not df /
 ```
 
-## 1. Find out why real photos are flagged
+## 1. Decide the fix for real photos
 
-Metadata says it is not JPEG quality or size. Still to look at, all CPU or a few
-minutes of GPU:
+Measured so far (numbers in the handover): about a third of 102 own photos are
+flagged; editing-software tags are not the cause; skipping the re-encode (`--raw`)
+trades real-photo recall for missed fakes without better separation, so the
+default stays; native COCO photos separate from fakes at AUROC 0.933 and phone
+photos at 0.797, which says the model's real class is too narrow.
 
-- the mask areas and probabilities of the flagged photos against the others (the
-  prediction logs are in `my_photos/pred_*.log`);
-- the 0.90 abstain rule on these photos for the headline model: 34 of 102
-  answered, 6 wrong. Is there a line that does better, and at what coverage?
-- the 6 photos with a Picasa tag and the other software-tagged ones: remove them
-  and see whether the rate moves, because the ground truth is not clean;
-- whether the real-photo rate depends on the 512px q90 re-encode the model was
-  trained with (`--raw` skips it; the README says the conference photo moved from
-  `ai_edited` 0.82 to `real` 0.69 that way).
+The options, cheapest first:
+
+- state the limitation and keep this a research prototype, which the evidence
+  already supports and costs nothing;
+- a stricter abstain rule, which only costs coverage (at 0.90 the headline model
+  answers 34 of 102 own photos and gets 6 wrong, and the 0.90 line was chosen on
+  OpenSDI, so it should not be retuned on these photos and then reported on them);
+- real phone-camera photos in the real training class. This probably addresses
+  the cause but is a retrain and needs the author's decision on which photos and
+  how many. The handover warns that a new real source reintroduces a
+  one-source-one-class confound unless the same source appears in the other
+  classes too, so it needs matching edited and generated images, and a held-out
+  slice of the photos kept for measuring.
 
 Do not open the photos without asking, because they are personal.
 
-## 2. Decide the fix
+## 2. If a retrain is chosen
 
-Only after step 1. The options, cheapest first: a stricter abstain rule or gate
-(costs coverage), real phone-camera photos in the training data (probably fixes
-the cause, needs the author's decision on which photos and how many, and a
-retrain), or stating the limitation and keeping this a research prototype. The
-handover says adding a real source reintroduces a one-source-one-class confound
-unless the source appears in every class, so a new real source needs a matching
-edited and generated one.
+Split the 102 sampled photos by year or by device into a training and a held-out
+part first, so the held-out rate stays clean. Then the real-photo rate is a
+measurement and not a fit.
 
 ## 3. Measure whether the quality gate helps
 
