@@ -1,0 +1,35 @@
+{
+  "all_images": {
+    "n": 4050,
+    "acc_a": 0.8044444444444444,
+    "acc_b": 0.8145679012345679,
+    "only_a_right": 208,
+    "only_b_right": 249,
+    "p_value": 0.06120991683281596
+  },
+  "real_edited_errors": {
+    "n": 2700,
+    "errors_a": 700,
+    "errors_b": 646,
+    "only_a_right": 167,
+    "only_b_right": 221,
+    "p_value": 0.007053733273541818
+  },
+  "pairs": {
+    "n": 280,
+    "acc_a": 0.32142857142857145,
+    "acc_b": 0.37142857142857144,
+    "only_a_right": 32,
+    "only_b_right": 46,
+    "p_value": 0.14053828626952244
+  },
+  "verdict": {
+    "fewer_errors": true,
+    "significant": true,
+    "heldout_guard": true,
+    "heldout_guard_detail": "held-out mean recall B 0.7322 vs A 0.6575, margin 0.015",
+    "b_wins": true
+  },
+  "a": "results/mask_head_clip448_pairs_control",
+  "b": "results/mask_head_clip448_pairs_paired"
+}

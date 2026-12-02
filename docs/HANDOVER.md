@@ -73,12 +73,23 @@ finishes, delete it from NEXT.md and record its result in this file.
 
 ## What is open
 
-1. **A false-positive rate on real photos from outside any dataset.** The one
-   photo tested (a conference room) came back `ai_edited` at 0.82 with the mask
-   on a glossy tablecloth; under the abstain rule it is a "cannot tell". One
-   photo is an anecdote. Thirty or more unedited photos in `my_photos/real/`
-   and `venv-linux/bin/python scripts/inference/predict_mask_head.py my_photos/`
-   gives the number. Nothing else on this list matters as much.
+1. **Real photos are flagged far too often, and the cause is not known.** On 102
+   photos from the author's phones (2010 to 2026, assumed real) the headline model
+   called 70 real (69 percent, Wilson 59 to 77), so 32 were flagged, 27 of them as
+   `ai_edited`. Under the 0.90 abstain rule 34 of 102 are answered and 6 of those
+   are wrong (18 percent, 8 to 34). Held-out `real` recall of 0.93 (one generator's
+   real images) did not predict this. Metadata only: the flagged photos do not
+   differ in JPEG quality (median 95 for both groups) or megapixels, and they have a
+   lower bits per pixel (1.65 against 2.05 for real-called). By device, the
+   headline model flags 0 of 15 iPhone 5s photos, but 11 of 18 with no EXIF and 5
+   of 9 from one Huawei. Device and era are confounded, and 6 photos carry a Picasa
+   tag and others other software tags, so the ground truth is not clean. The
+   headline model's errors are mostly low confidence (16 of 32 under 0.70), while
+   the pair arms' are mostly confident (control 21 of 41 at 0.90 or above, paired
+   23 of 59). Not yet done: what the flagged photos have in common beyond
+   metadata, and any fix. The sample is `my_photos/real/` (102 photos, 6 per year,
+   seed 42, ignored by git, never commit it); `my_photos/manifest.csv` lists the
+   sources.
 2. **The two first-person passages in the README** ("The rebuild" opening
    paragraph; "What I take from this") were drafted from the author's own
    account and should be read and edited by the author.
@@ -98,7 +109,7 @@ finishes, delete it from NEXT.md and record its result in this file.
    that classifies worse localises better (0.385). Not pursued; one paragraph in
    LIMITATIONS.
 
-## The pair experiment (code written, not run)
+## The pair experiment (run 2 Dec 2026, one seed per arm)
 
 OpenSDI keeps each edited photograph's original in the real class under the same
 stem (`partial_<id>`): 935 of the 4,500 edited images have one, and pixels
@@ -116,17 +127,32 @@ of all test errors (689 of 794).
 The experiment: `train_mask_head.py --pairs paired` puts all 935 originals in the
 real class and never splits a pair; `--pairs control` has the same pool and the
 identical test split but swaps the training-side originals for unrelated real
-images, so only the pairing differs. Both write `split.json` next to the
-checkpoint, and `mask_head_degradation.py` reads it. `tools/pair-experiment.sh`
-runs control then paired with `--val-frac 0.15`, started detached;
-`tools/pair-progress.sh --watch` shows each arm with an ETA from the measured
-rate. Dry run on the real corpus: test split 4,050 with 1,350 per class, no pair
-split across sets, 655 originals swapped in the control, `off` mode still
-reproduces the old test split exactly. The training loop itself has not been run
-in these modes (the control arm has since run to the end; the paired arm was still
-training). Compare the arms with `scripts/evaluation/compare_arms.py` (exact paired
-McNemar on the shared test split) and `pair_accuracy.py`, and judge them on real-versus-edited confusion and on pair accuracy over the
-280 test pairs, not accuracy alone. This test split is new, so none of the earlier runs are comparable to it.
+images, so only the pairing differs. `--val-frac 0.15`, epoch chosen on
+validation, test scored once. `tools/pair-experiment.sh` trained both arms
+(control 11:45 to 13:01 IST, paired 13:01 to 14:16) and `tools/pair-eval.sh` ran
+the held-out generators, the calibration report and `compare_arms.py`. Runs are in
+`results/mask_head_clip448_pairs_{control,paired}`; the test split is new, so
+none of the earlier runs are comparable to it.
+
+| | control | paired |
+|---|---|---|
+| test accuracy (4,050) | 0.8044 | 0.8146 (McNemar p = 0.061) |
+| real-versus-edited errors (of 2,700) | 700 | 646 (p = 0.0071) |
+| accuracy on the 280 test pairs | 0.321 | 0.371 (p = 0.14) |
+| held-out mean recall (9 cells) | 0.658 | 0.732 |
+| 102 own photos called real | 61 | 43 (19 against 1, p = 0.00004) |
+
+On the rule written before the results (fewer real-versus-edited errors with
+p < 0.05, held-out mean recall not more than 1.5 points lower) paired wins. It is
+not adopted. The held-out gain is mostly on `ai_generated` cells (flux 0.46 to
+0.63, sd3 0.55 to 0.71, sdxl 0.47 to 0.66), which the twin hypothesis does not
+predict, so the mechanism is unexplained, and `real` recall on sd2 fell from 0.95
+to 0.90. On the author's own photos paired is clearly worse than the control. It
+is one seed per arm and the intervals above are over images, not seeds, so a
+second seed would be the next step if the lead is pursued. The control is also the
+honest in-distribution number for the current recipe: 0.8044 with the epoch chosen
+on validation. Pair accuracy is low for both arms, so the twin problem is not
+solved.
 
 ## What is deliberately not going to be done
 

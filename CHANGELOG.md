@@ -20,7 +20,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   split that never separates an edited image from its original, and a control with the pairing
   broken on the training side. Every run now writes `split.json`; `mask_head_degradation.py` reads it.
 - `tools/pair-experiment.sh` and `tools/pair-progress.sh`.
-- Tests: 68 in the files (was 46) for the split, the quality gate and the pair modes.
+- `scripts/evaluation/pair_accuracy.py` and `compare_arms.py` (exact paired McNemar on a shared
+  test split, applies the pre-registered rule), `tools/pair-eval.sh` and `pair-eval-progress.sh`.
+- Tests: 84 in the files (was 46) for the split, the quality gate, the pair modes and the comparison.
+
+### Results
+- Pair experiment, one seed per arm, run 2 Dec 2026: paired beats the control on real-versus-edited
+  errors (646 against 700, p = 0.007) and held-out mean recall (0.732 against 0.658), but is clearly
+  worse on 102 photos from outside OpenSDI (43 against 61 called real, p = 0.00004). Not adopted.
+- Real-photo false-positive rate: the headline model flags 32 of 102 own photos (27 as `ai_edited`);
+  the earlier "one real photo in fourteen" figure was held-out recall on a single generator.
 
 ### Changed
 - `docs/HANDOVER.md`, `README.md`, `LIMITATIONS.md` and `results/README.md` carry the calibration

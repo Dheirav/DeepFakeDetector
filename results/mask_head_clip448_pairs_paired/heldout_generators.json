@@ -1,0 +1,102 @@
+{
+  "flux": {
+    "ai_generated": {
+      "n": 400,
+      "recall": 0.625,
+      "mask_iou": NaN,
+      "pred_dist": [
+        116,
+        250,
+        34
+      ]
+    },
+    "ai_edited": {
+      "n": 400,
+      "recall": 0.6575,
+      "mask_iou": 0.154694573997786,
+      "pred_dist": [
+        112,
+        25,
+        263
+      ]
+    }
+  },
+  "sd15": {
+    "ai_edited": {
+      "n": 400,
+      "recall": 0.7375,
+      "mask_iou": 0.2536035720104865,
+      "pred_dist": [
+        91,
+        14,
+        295
+      ]
+    }
+  },
+  "sd2": {
+    "real": {
+      "n": 400,
+      "recall": 0.8975,
+      "mask_iou": NaN,
+      "pred_dist": [
+        359,
+        21,
+        20
+      ]
+    },
+    "ai_generated": {
+      "n": 400,
+      "recall": 0.88,
+      "mask_iou": NaN,
+      "pred_dist": [
+        28,
+        352,
+        20
+      ]
+    }
+  },
+  "sd3": {
+    "ai_generated": {
+      "n": 400,
+      "recall": 0.7075,
+      "mask_iou": NaN,
+      "pred_dist": [
+        78,
+        283,
+        39
+      ]
+    },
+    "ai_edited": {
+      "n": 400,
+      "recall": 0.715,
+      "mask_iou": 0.2442983382422141,
+      "pred_dist": [
+        98,
+        16,
+        286
+      ]
+    }
+  },
+  "sdxl": {
+    "ai_generated": {
+      "n": 400,
+      "recall": 0.6625,
+      "mask_iou": NaN,
+      "pred_dist": [
+        58,
+        265,
+        77
+      ]
+    },
+    "ai_edited": {
+      "n": 400,
+      "recall": 0.7075,
+      "mask_iou": 0.17250267018614437,
+      "pred_dist": [
+        109,
+        8,
+        283
+      ]
+    }
+  }
+}

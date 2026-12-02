@@ -304,7 +304,9 @@ data is smooth and low-noise and the decoder uses that as its cue. Augmenting
 real training images with smoothed regions to break the cue made every measured
 number worse (0.8040 to 0.7911 in-distribution, held-out mean 0.723 to 0.689),
 which says the frozen features carry no better cue to fall back on. Held-out
-`real` recall is 0.93, so roughly one real photo in fourteen is affected.
+`real` recall is 0.93 on one generator's real images, but on 102 photos from the
+author's own phones the model flagged 32 percent (27 of 32 as `ai_edited`), so
+that figure understates the problem on photographs from outside the dataset.
 
 **Its probabilities are not calibrated.** Softmax outputs cluster near 0 and 1
 regardless of correctness. The UI and CLI therefore abstain below a top
@@ -318,9 +320,16 @@ mean top probability is 0.864 against 0.804 accuracy, so the model is
 overconfident, and about half the test images land in the top confidence bin. No
 recalibration has been fitted, and these figures share the split caveat above.
 
-**One real photo is not a false-positive rate.** The tablecloth case is a
-worked example. A set of 30 or more photos provably outside every dataset is
-needed to turn it into a number, and does not exist yet.
+**On real photos from outside the dataset it flags about a third.** 102 photos from
+the author's phones (2010 to 2026, 6 per year, assumed real and not opened by me)
+gave 70 called real (69 percent, Wilson 59 to 77). Under the 0.90 abstain rule 34
+are answered and 6 of those are wrong (18 percent, 8 to 34). The sample is one
+household's devices, so the photos are not independent draws, and some carry
+editing-software tags, so the ground truth is not clean. Flagged photos do not
+differ in JPEG quality or size; by device the headline model flags none of 15
+iPhone 5s photos and 11 of 18 with no EXIF. The twin-photograph retraining made
+this worse (paired 43 of 102 called real, control 61), although it improved the
+OpenSDI numbers.
 
 **The `ai_generated` cross-generator column has no control.** Both sd15 test shards
 sampled happened to hold `ai_edited`, so that column cannot separate "unseen

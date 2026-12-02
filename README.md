@@ -492,7 +492,7 @@ epoch with the best accuracy there and has no separate validation split, so
 selection and are the cleaner numbers, but each has 400 images, which puts every
 cell about 4.5 points either side of its value.
 
-### A lead not yet followed: twin photographs
+### Twin photographs: a lead that half held
 
 Nearly all of the model's errors are real versus edited, and one measurement
 suggests why. OpenSDI keeps each edited photograph's original in the real class
@@ -503,14 +503,22 @@ random split puts 109 of them on opposite sides of the train and test line. On
 those twins the model scored 0.43 on edited (56 images) and 0.49 on real (53),
 against about 0.72 overall.
 
-This shows that when the model has seen one version of a photo it tends to give
-the other the same label, which means it is partly recognising the photograph and
-not the edit. It is a post-hoc look at small subsets, so it is a reason to run an
-experiment and not a result. The experiment is written and has not been run: one
-arm trains with all 935 pairs intact, a control arm uses the same images and the
-identical test split but breaks the pairing in training, and a pair is never
-split across train and test. The details and commands are in
-[`docs/HANDOVER.md`](docs/HANDOVER.md).
+This suggests that when the model has seen one version of a photo it tends to
+give the other the same label, so it is partly recognising the photograph and not
+the edit. That was a post-hoc look at small subsets, so I ran it as an experiment
+on 2 December 2026: one arm trains with all 935 pairs intact, a control uses the
+same images and the identical 4,050-image test split but breaks the pairing in
+training, and a pair is never split across train and test. One seed per arm.
+
+With the pairs intact, real-versus-edited errors fell from 700 to 646 of 2,700
+images (exact McNemar p = 0.007), held-out mean recall rose from 0.658 to 0.732,
+and accuracy on the 280 test pairs rose from 0.321 to 0.371 (p = 0.14, not
+significant). So pairing helps on this benchmark. But the held-out gain is mostly
+on `ai_generated`, which the hypothesis does not explain, and on 102 photos from
+my own phones the paired model called 43 real against 61 for the control
+(p = 0.00004). It helped on OpenSDI and hurt on photographs from outside it, so I
+do not count it as an improvement, and a second seed would be needed before
+saying more. The details and commands are in [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ### The test that started this
 
@@ -528,10 +536,16 @@ smoother. Under the 0.90 rule the verdict is "cannot tell" either way.
 
 This is a different failure from the first model's. That one read file headers
 and could not be asked why. This one is looking at pixels, has an explainable
-reason to be wrong, and says so when it is unsure. It is still wrong. Held-out
-`real` recall is 0.93, so about one real photo in fourteen gets this treatment,
-and a set of my own photos large enough to measure that rate is the one
-experiment left that would change a sentence here.
+reason to be wrong, and says so when it is unsure. It is still wrong, and now
+there is a number for how often. On 102 photos from my own phones, 2010 to 2026,
+which I took to be real and did not open, the model called 70 real, so about a
+third (32) were flagged, 27 of them as `ai_edited` (95 percent interval for the
+share called real: 59 to 77). Under the 0.90 rule only 34 of the 102 get an
+answer, and 6 of those are wrong. The held-out `real` recall of 0.93 was measured
+on one generator's real images and did not predict this. The photos are one
+household's devices and some carry editing-software tags, so the figure is a
+first measurement and not a clean rate. The flagged photos do not differ in JPEG
+quality or size, and I do not yet know what they share.
 
 ### What I take from this
 

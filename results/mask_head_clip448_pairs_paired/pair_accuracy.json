@@ -1,0 +1,14 @@
+{
+  "n_pairs": 280,
+  "pair_accuracy": 0.37142857142857144,
+  "pair_accuracy_wilson95": [
+    0.31692925401142463,
+    0.4294081398025899
+  ],
+  "original_called_real": 0.5928571428571429,
+  "edit_called_edited": 0.7607142857142857,
+  "both_right": 104,
+  "only_original_right": 62,
+  "only_edit_right": 109,
+  "both_wrong": 5
+}
