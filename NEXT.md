@@ -76,15 +76,24 @@ venv-linux/bin/python scripts/evaluation/mask_head_degradation.py --checkpoint r
 redirect it to one. The generalisation script's default checkpoint is an old run,
 so always pass `--checkpoint`.
 
-Two small CPU-only scripts do not exist yet and are needed here:
+Two CPU-only scripts do this part, and neither loads a model:
 
-- a paired McNemar between the two arms on the shared test split (earlier ones were
-  done by hand with `scipy.stats.chi2`; there is no script)
-- pair accuracy: the share of the 280 test pairs where both the edit and its
-  original are classified correctly, read from `y_pred.npy` and `split.json`. This
-  replaces "twin recall", which cannot be measured any more because the grouped
-  split never puts a twin on the other side. With 280 pairs the interval is about
-  6 points each way, so only a large difference will show.
+```bash
+venv-linux/bin/python scripts/evaluation/pair_accuracy.py --run results/<arm>
+venv-linux/bin/python scripts/evaluation/compare_arms.py \
+    --a results/mask_head_clip448_pairs_control --b results/mask_head_clip448_pairs_paired
+```
+
+- `pair_accuracy.py` is the share of the 280 test pairs where both the edit and its
+  original are classified correctly. It replaces "twin recall", which cannot be
+  measured any more because the grouped split never puts a twin on the other side.
+  With 280 pairs the interval is about 6 points each way, so only a large
+  difference will show.
+- `compare_arms.py` is an exact paired McNemar between the arms on the shared test
+  split (it refuses if the splits differ), on all images, on real versus edited
+  errors, and on pairs. It applies the rule below, and reads each arm's held-out
+  mean recall from `calibration.json`, so run `calibration_report.py` on both arms
+  first or the verdict says it is undecided.
 
 Decide the rule before looking at the numbers, so the result cannot choose its own
 test. This is my proposal, change it if you disagree: paired counts as a win if it

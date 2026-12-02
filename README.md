@@ -601,7 +601,7 @@ venv-linux/bin/python -m streamlit run frontend/app.py
 # a folder of your own photos through the same model
 venv-linux/bin/python scripts/inference/predict_mask_head.py my_photos/
 
-# the tests: 68 in the files, 66 run by default; RUN_SLOW=1 adds the two that load the model
+# the tests: 84 in the files, 82 run by default; RUN_SLOW=1 adds the two that load the model
 venv-linux/bin/python -m unittest discover -s tests -t .
 ```
 
@@ -645,6 +645,7 @@ into the sidebar to compare models on the same upload.
 |---|---|
 | `scripts/training/train_mask_head.py` | the model: frozen or partly fine-tuned encoder, mask decoder, classifier; `--unfreeze`, `--smooth-aug`, `--max-per-class`, `--val-frac` (choose the epoch on validation, not test), `--pairs` (the twin-photograph experiment) |
 | `scripts/evaluation/calibration_report.py` | confusion matrix, calibration and bootstrap intervals from a run's saved probabilities; no model, no GPU |
+| `scripts/evaluation/pair_accuracy.py`, `compare_arms.py` | accuracy on the test pairs (edit plus its original), and an exact paired McNemar between two runs on the shared test split; no model, no GPU |
 | `frontend/quality.py` | input quality gate: reads the raw file's size and JPEG quality before the re-encode and withholds or flags the verdict |
 | `scripts/training/train_linear_probe.py` | the probe baseline and the encoder-capacity comparison |
 | `scripts/evaluation/` | `mask_head_generalisation.py` (held-out generators), `mask_head_degradation.py`, `abstain_sweep.py`, `degradation_test.py` and `heldout_generator_test.py` (probe versions) |

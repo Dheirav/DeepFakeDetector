@@ -123,8 +123,9 @@ runs control then paired with `--val-frac 0.15`, started detached;
 rate. Dry run on the real corpus: test split 4,050 with 1,350 per class, no pair
 split across sets, 655 originals swapped in the control, `off` mode still
 reproduces the old test split exactly. The training loop itself has not been run
-in these modes. Compare the arms with a paired McNemar on the shared test split,
-and judge them on real-versus-edited confusion and on pair accuracy over the
+in these modes (the control arm has since run to the end; the paired arm was still
+training). Compare the arms with `scripts/evaluation/compare_arms.py` (exact paired
+McNemar on the shared test split) and `pair_accuracy.py`, and judge them on real-versus-edited confusion and on pair accuracy over the
 280 test pairs, not accuracy alone. This test split is new, so none of the earlier runs are comparable to it.
 
 ## What is deliberately not going to be done
@@ -154,7 +155,7 @@ venv-linux/bin/python -m streamlit run frontend/app.py
 # your own photos
 venv-linux/bin/python scripts/inference/predict_mask_head.py my_photos/
 
-# tests: 68 in the files, 66 run by default; RUN_SLOW=1 adds the two that load the model on CPU
+# tests: 84 in the files, 82 run by default; RUN_SLOW=1 adds the two that load the model on CPU
 venv-linux/bin/python -m unittest discover -s tests -t .
 
 # retrain the headline model (about 90 minutes on the RTX 4060 laptop GPU)
@@ -204,8 +205,8 @@ say so when there is no rate yet; the second pair arm has none until it runs.
   shell.** Use `pgrep` and check the process name first.
 - **`*.log` is gitignored.** The logs that documents cite were force-added; do
   the same for any new one you cite.
-- **No pip installs into `venv-linux/`.** `statsmodels` is not there; McNemar is
-  done by hand with `scipy.stats.chi2` (see the commit messages for the formula).
+- **No pip installs into `venv-linux/`.** `statsmodels` is not there; use
+  `scripts/evaluation/compare_arms.py` for the exact McNemar between two runs.
 
 ## Where the data is
 
