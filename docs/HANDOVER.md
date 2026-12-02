@@ -49,7 +49,8 @@ way); `ai_generated` is 96.7 percent correct. Figures and the script:
 - `results/mask_head_clip448_ft4/`: last 4 encoder blocks trained. 0.9015
   in-distribution, held-out mean 0.657, flux generated recall 0.240. Learned the
   training generator's fingerprint. Its 116 MB checkpoint is not in git; a copy
-  with sha256 is at `/mnt/c/d_drive/projects/deepfake_models/mask_head_clip448_ft4/`.
+  with sha256 is at `/mnt/c/d_drive/projects/deepfake_models/mask_head_clip448_ft4/`
+  and, on the real D: drive, in `D:\Backups\deepfake\deepfake_models\`.
 - `results/mask_head_clip448_smoothaug/`: smooth-patch augmentation on real
   training images. Worse on every measurement (0.7911, held-out 0.689). Kept as
   a negative result.
@@ -60,8 +61,11 @@ to 8 are about. Do not quote their numbers as detection results. Only runs 17
 `models/`. The other 24 runs, `stage2_refiner`, `sweep_w150_100_150` and the old
 `data_sources/ai_generated` downloads were moved on 2026-10-26 to
 `/mnt/c/d_drive/projects/deepfake_archive/` (same relative paths, checksum
-verified, 6,233 files). `models/` is gitignored, so that copy is the only one;
-copy a folder back to rerun it. The `.venv/` was an empty duplicate of
+verified, 6,233 files). `/mnt/c/d_drive` is a plain folder on C:, the same physical
+disk as WSL, so it only guards against deleting a file by mistake. A second copy,
+checked by file count, byte count and a checksum, is on the real D: drive at
+`D:\Backups\deepfake\` (`tools/backup-to-d.sh`, 2026-12-02). `models/` is
+gitignored, so those copies are the only ones; copy a folder back to rerun it. The `.venv/` was an empty duplicate of
 `venv-linux/` and was deleted.
 
 ## Next, in order
@@ -190,8 +194,8 @@ restart them without a new reason.
   help and both reintroduce a one-source-one-class confound unless the new
   source appears in every class. Only worth it with the photo set from item 1
   to measure against.
-- Uploading checkpoints to Hugging Face (account creation failed; the D-drive
-  backup is the mirror).
+- Uploading checkpoints to Hugging Face (account creation failed; the copy on
+  `D:\Backups\deepfake\` is the mirror).
 
 ## How to run things
 

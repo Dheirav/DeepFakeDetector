@@ -236,6 +236,25 @@ def make_splits(labels, test_size, val_frac, seed):
 PAIR_PREFIX = "partial_"
 
 
+def build_extras(listing, val_frac, seed):
+    """Entries from a matched extra set (tools/make_matched_fakes.py), plus a validation flag.
+
+    The three images made from one photo share a stem and always land on the same side, so
+    validation never holds the twin of a training image. Returns (entries, is_val) with
+    entries as (class index, file name).
+    """
+    stems = sorted({os.path.splitext(n)[0] for c in CLASSES for n in listing[c]})
+    k = int(round(len(stems) * val_frac))
+    val = (set(np.random.default_rng(seed + 2).choice(stems, size=k, replace=False).tolist())
+           if k else set())
+    entries, is_val = [], []
+    for ci, c in enumerate(CLASSES):
+        for n in listing[c]:
+            entries.append((ci, n))
+            is_val.append(os.path.splitext(n)[0] in val)
+    return entries, np.array(is_val, dtype=bool)
+
+
 def build_pool(listing, max_per_class, mode):
     """The images a run draws from, as (class index, file name) entries.
 
@@ -358,6 +377,12 @@ def main():
                          "test. control: the same pool and the same test split, but the "
                          "training-side originals are swapped for unrelated real images, "
                          "so only the pairing differs. Changes the test split.")
+    ap.add_argument("--extra-dir", default=None,
+                    help="a matched set (real/ai_edited/ai_generated made from the same photos, "
+                         "tools/make_matched_fakes.py) added to the TRAINING data only. The test "
+                         "split is unchanged. Needs --pairs off.")
+    ap.add_argument("--extra-mask-dir", default=None,
+                    help="masks for --extra-dir (default: <extra-dir>/masks)")
     ap.add_argument("--out", default="results/mask_head")
     ap.add_argument("--unfreeze", type=int, default=0,
                     help="train the last N encoder blocks. Every eliminated lever "
@@ -414,7 +439,21 @@ def main():
             entries, n_swapped = swap_train_originals(entries, groups, reserve,
                                                       np.concatenate([tr, va]))
             print(f"  control: {n_swapped} training-side originals swapped for unrelated real images")
-    files = np.array([os.path.join(args.data_dir, CLASSES[ci], n) for ci, n in entries])
+    files = [os.path.join(args.data_dir, CLASSES[ci], n) for ci, n in entries]
+    if args.extra_dir:
+        assert args.pairs == "off", "--extra-dir is only wired to --pairs off"
+        ex_listing = {c: sorted(os.listdir(os.path.join(args.extra_dir, c))) for c in CLASSES}
+        ex_entries, ex_val = build_extras(ex_listing, args.val_frac, args.seed)
+        n0 = len(entries)
+        entries = list(entries) + ex_entries
+        files += [os.path.join(args.extra_dir, CLASSES[ci], n) for ci, n in ex_entries]
+        labels = np.array([ci for ci, _ in entries])
+        tr = np.concatenate([tr, n0 + np.flatnonzero(~ex_val)])
+        va = np.concatenate([va, n0 + np.flatnonzero(ex_val)]).astype(tr.dtype)
+        print(f"  extra set {args.extra_dir}: {len(ex_entries)} images "
+              f"({int((~ex_val).sum())} train, {int(ex_val.sum())} val), per class "
+              f"{np.bincount([ci for ci, _ in ex_entries], minlength=3).tolist()}")
+    files = np.array(files)
     print(f"  {len(files)} images  train {len(tr)}  val {len(va)}  test {len(te)}  "
           f"test class counts {np.bincount(labels[te], minlength=3).tolist()}")
     # The exact split, next to the checkpoint, so evaluation scripts read it
@@ -435,6 +474,8 @@ def main():
             img = Image.open(files[j]).convert("RGB")
             stem = os.path.splitext(os.path.basename(files[j]))[0]
             mp = os.path.join(args.mask_dir, stem + ".png")
+            if not os.path.exists(mp) and args.extra_dir:
+                mp = os.path.join(args.extra_mask_dir or os.path.join(args.extra_dir, "masks"), stem + ".png")
             m = Image.open(mp).convert("L") if (y == EDITED and os.path.exists(mp)) else None
             if self.augment and args.smooth_aug > 0:
                 # Per-item generator seeded from the index and epoch-independent

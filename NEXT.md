@@ -32,35 +32,35 @@ ps -eo pid,pcpu,rss,etime,args --sort=-rss | head -5 | cut -c1-150
 df -h /mnt/c | tail -1      # the real free disk, not df /
 ```
 
-## 1. Decide the fix for real photos
+## 1. The matched-set experiment (running)
 
-Measured so far (numbers in the handover): about a third of 102 own photos are
-flagged; editing-software tags are not the cause; skipping the re-encode (`--raw`)
-trades real-photo recall for missed fakes without better separation, so the
-default stays; native COCO photos separate from fakes at AUROC 0.933 and phone
-photos at 0.797, which says the model's real class is too narrow.
+The fix chosen on 2 December 2026 is to add real phone photos to the training data
+in all three classes, so the source cannot decide the label. 1,080 photos from the
+author's year folders (date-disjoint from the 102 test photos and from their event
+folders, edit-tagged photos dropped) each become a real image, an SD 1.5 inpainted
+edit composited into the original (so nothing outside the edit changes), and an SD
+1.5 full regeneration, all squashed to 512 and saved as JPEG q90 like the rest of the
+data. `tools/matched-chain.sh` then makes the same three images from the 102 test
+photos, trains with the matched set added (`--extra-dir`, `--pairs off`, so the
+OpenSDI test split is the headline run's and 0.8040 is comparable), and evaluates.
+`tools/matched-extra-eval.sh` runs the paired inputs and writes the verdict with
+`scripts/evaluation/matched_report.py`. Watch: `tools/matched-progress.sh --watch`.
 
-The options, cheapest first:
+Criteria, fixed before any result and all required:
 
-- state the limitation and keep this a research prototype, which the evidence
-  already supports and costs nothing;
-- a stricter abstain rule, which only costs coverage (at 0.90 the headline model
-  answers 34 of 102 own photos and gets 6 wrong, and the 0.90 line was chosen on
-  OpenSDI, so it should not be retuned on these photos and then reported on them);
-- real phone-camera photos in the real training class. This probably addresses
-  the cause but is a retrain and needs the author's decision on which photos and
-  how many. The handover warns that a new real source reintroduces a
-  one-source-one-class confound unless the same source appears in the other
-  classes too, so it needs matching edited and generated images, and a held-out
-  slice of the photos kept for measuring.
+1. real phone photos called real, default pipeline, at least 0.80 (headline 70 of 102);
+2. AUROC of p(real), 102 phone photos against 600 native unseen-generator fakes,
+   above the headline's 0.797 with the 95 percent bootstrap interval of the
+   difference above zero, because a shift of the operating point alone must not pass;
+3. OpenSDI test accuracy at least 0.78 and held-out mean recall at least 0.70.
 
-Do not open the photos without asking, because they are personal.
+What a pass would not show: the fakes on phone photos come from one old generator
+and crude prompts, so it says nothing about newer generators on phone photos, and the
+photos are one household's devices. If it fails, record that and what it did to each
+number; the remaining options are a stricter abstain rule, or stating the limitation.
 
-## 2. If a retrain is chosen
-
-Split the 102 sampled photos by year or by device into a training and a held-out
-part first, so the held-out rate stays clean. Then the real-photo rate is a
-measurement and not a fit.
+Do not open the photos or the generated images without asking, because they are
+personal.
 
 ## 3. Measure whether the quality gate helps
 
@@ -78,11 +78,12 @@ bootstrap intervals are over images, not seeds, so one seed cannot say how much 
 the 0.658 to 0.732 held-out gain is the pairing. The mechanism is also unexplained:
 the gain is on `ai_generated` cells, where the hypothesis predicts nothing.
 
-## 5. A backup
+## 5. Backups
 
-`results/mask_head_clipL448/best_model.pth` is untracked and has no copy. The ft4
-checkpoint is already on the D drive at
-`/mnt/c/d_drive/projects/deepfake_models/mask_head_clip448_ft4/`.
+Done on 2026-12-02: the archive and the model checkpoints (including `clipL448`) are
+copied and verified on the real D: drive at `D:\Backups\deepfake\`. Note that
+`/mnt/c/d_drive` is a folder on C:, not the D drive. Anything new that matters
+(the matched set's checkpoint, once trained) should be added there.
 
 ## What not to do
 
