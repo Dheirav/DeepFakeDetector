@@ -8,6 +8,7 @@ quote it.
 
 ## Live
 
+- [../NEXT.md](../NEXT.md): the queue of what to do next, with commands and the rule for judging the pair experiment
 - [HANDOVER.md](HANDOVER.md): what is true now, what is open, what is closed, what will bite you, and the pair experiment
 - [BENCHMARK_COMPARISON.md](BENCHMARK_COMPARISON.md): the current model against the OpenSDI paper
 - [DATASETS_2026.md](DATASETS_2026.md): dataset survey and the confound measurements

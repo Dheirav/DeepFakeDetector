@@ -66,36 +66,10 @@ copy a folder back to rerun it. The `.venv/` was an empty duplicate of
 
 ## Next, in order
 
-Everything below needs the GPU except item 3's preparation. Nothing has been run in
-the new modes yet, so the first epoch of the first arm is also the test of the code.
-
-1. **Run the pair experiment** when the GPU and about 3 to 5 GB of RAM are free:
-   `setsid nohup tools/pair-experiment.sh >/dev/null 2>&1 &`, watched with
-   `tools/pair-progress.sh --watch`. The control arm is the current recipe on the
-   new grouped split with the epoch chosen on validation, so it also gives the
-   first honest in-distribution number. Watch epoch 1 of the control arm before
-   leaving it. Check what else is running first; the machine is shared and has been
-   busy.
-2. **Evaluate both arms** the same way: `abstain_sweep.py --split val`,
-   `mask_head_generalisation.py`, `calibration_report.py`, then
-   `mask_head_degradation.py`, which reads `split.json`. Compare control and paired
-   with a paired McNemar on the shared test split, and judge them on the
-   real-versus-edited confusion and on twin recall, not accuracy alone. If paired
-   does not beat control, the twin lead is closed and should be written up as
-   such.
-3. **Run the real-photo test.** Put 30 or more unedited photos in
-   `my_photos/real/` (only you can supply them) and run
-   `scripts/inference/predict_mask_head.py my_photos/`. With 30 photos the 95
-   percent interval on the false-positive rate is about 16 points wide each way,
-   with 100 about 9. This is also the first run of the quality gate's CLI wiring
-   with a model.
-4. **Measure whether the quality gate helps.** Rerun the degradation grid with the
-   gate in front. Until then its thresholds are read off a grid where size and
-   quality were lowered together, and they are coarse.
-5. **Only if item 2 shows a gain,** consider downloading more OpenSDI shards for
-   more pairs. Whether more pairs exist is not verified.
-6. **Back up `results/mask_head_clipL448/best_model.pth`.** It is untracked and has
-   no copy; the ft4 checkpoint is already on the D drive.
+The queue lives in [`../NEXT.md`](../NEXT.md), with the commands, what to check
+before and during each step, and the rule for judging the pair experiment. It is
+there and not here so that there is one copy to keep current. When a step
+finishes, delete it from NEXT.md and record its result in this file.
 
 ## What is open
 
@@ -150,8 +124,8 @@ rate. Dry run on the real corpus: test split 4,050 with 1,350 per class, no pair
 split across sets, 655 originals swapped in the control, `off` mode still
 reproduces the old test split exactly. The training loop itself has not been run
 in these modes. Compare the arms with a paired McNemar on the shared test split,
-and judge them on real-versus-edited confusion and twin recall, not accuracy
-alone. This test split is new, so none of the earlier runs are comparable to it.
+and judge them on real-versus-edited confusion and on pair accuracy over the
+280 test pairs, not accuracy alone. This test split is new, so none of the earlier runs are comparable to it.
 
 ## What is deliberately not going to be done
 
