@@ -1,0 +1,94 @@
+{
+  "encoder": "clip:ViT_B_16",
+  "size": 448,
+  "epochs": 10,
+  "accuracy": 0.7790123456790123,
+  "f1": {
+    "real": 0.6943620178041543,
+    "ai_generated": 0.9562660786475561,
+    "ai_edited": 0.6843086097651883
+  },
+  "ai_edited_mask_iou": 0.2807544564605092,
+  "n_masks_scored": 1350,
+  "best_epoch": 9,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.8075756651117787,
+      "accuracy": 0.7326680672268907,
+      "ai_edited_f1": 0.5823008849557522,
+      "mask_iou": 0.23682843064478692
+    },
+    {
+      "epoch": 2,
+      "loss": 1.548042654504852,
+      "accuracy": 0.7636554621848739,
+      "ai_edited_f1": 0.6492659053833605,
+      "mask_iou": 0.2428185025809922
+    },
+    {
+      "epoch": 3,
+      "loss": 1.4444259929854264,
+      "accuracy": 0.7673319327731093,
+      "ai_edited_f1": 0.6410912190963342,
+      "mask_iou": 0.21519270495293213
+    },
+    {
+      "epoch": 4,
+      "loss": 1.3496420219438363,
+      "accuracy": 0.7657563025210085,
+      "ai_edited_f1": 0.6619160728424386,
+      "mask_iou": 0.2723073546855692
+    },
+    {
+      "epoch": 5,
+      "loss": 1.2606593174813254,
+      "accuracy": 0.770483193277311,
+      "ai_edited_f1": 0.6765625,
+      "mask_iou": 0.23961281214173155
+    },
+    {
+      "epoch": 6,
+      "loss": 1.1879044281801974,
+      "accuracy": 0.7589285714285714,
+      "ai_edited_f1": 0.6182462356067316,
+      "mask_iou": 0.26759412651780173
+    },
+    {
+      "epoch": 7,
+      "loss": 1.1285509008947034,
+      "accuracy": 0.7699579831932774,
+      "ai_edited_f1": 0.6847662141779789,
+      "mask_iou": 0.29013467591457526
+    },
+    {
+      "epoch": 8,
+      "loss": 1.0860743105091015,
+      "accuracy": 0.7715336134453782,
+      "ai_edited_f1": 0.6978785662033651,
+      "mask_iou": 0.24582258913513844
+    },
+    {
+      "epoch": 9,
+      "loss": 1.0546795390166401,
+      "accuracy": 0.7757352941176471,
+      "ai_edited_f1": 0.6864274570982839,
+      "mask_iou": 0.26432087796262155
+    },
+    {
+      "epoch": 10,
+      "loss": 1.0221774985147898,
+      "accuracy": 0.7631302521008403,
+      "ai_edited_f1": 0.6345657781599312,
+      "mask_iou": 0.24110716099010224
+    }
+  ],
+  "unfreeze": 0,
+  "enc_lr_scale": 0.1,
+  "smooth_aug": 0.0,
+  "val_frac": 0.15,
+  "val_accuracy": 0.7757352941176471,
+  "pairs": "off",
+  "selection_split": "val",
+  "note": "frozen encoder; decoder and classifier trained; best epoch chosen on a validation split, test scored once"
+}

@@ -236,6 +236,25 @@ def make_splits(labels, test_size, val_frac, seed):
 PAIR_PREFIX = "partial_"
 
 
+def save_resume(path, state):
+    """Write the per-epoch resume state atomically, so a kill mid-write cannot corrupt it.
+
+    Two long runs were killed from outside (the WSL VM restarted) with nothing to resume
+    from. This is not bit-identical to an uninterrupted run, because the data order of the
+    remaining epochs is redrawn from the restored torch RNG, but it keeps the weights, the
+    optimiser and the best epoch so far.
+    """
+    import torch
+    tmp = path + ".tmp"
+    torch.save(state, tmp)
+    os.replace(tmp, path)
+
+
+def load_resume(path):
+    import torch
+    return torch.load(path, map_location="cpu", weights_only=False) if os.path.exists(path) else None
+
+
 def build_extras(listing, val_frac, seed):
     """Entries from a matched extra set (tools/make_matched_fakes.py), plus a validation flag.
 
@@ -377,6 +396,9 @@ def main():
                          "test. control: the same pool and the same test split, but the "
                          "training-side originals are swapped for unrelated real images, "
                          "so only the pairing differs. Changes the test split.")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from <out>/resume.pt, written after every epoch. Frozen "
+                         "encoder only. Starts from scratch if there is no resume file.")
     ap.add_argument("--extra-dir", default=None,
                     help="a matched set (real/ai_edited/ai_generated made from the same photos, "
                          "tools/make_matched_fakes.py) added to the TRAINING data only. The test "
@@ -565,7 +587,24 @@ def main():
                 np.concatenate(probs) if probs else np.zeros((0, 3)))
 
     history, best = [], {"accuracy": -1.0}
-    for ep in range(args.epochs):
+    start_ep = 0
+    resume_path = os.path.join(args.out, "resume.pt")
+    if args.resume:
+        assert not args.unfreeze, "--resume handles the frozen encoder only"
+        st = load_resume(resume_path)
+        if st is None:
+            print("  --resume: no resume file, starting from scratch")
+        else:
+            assert st["encoder"] == args.encoder and st["size"] == args.size, "resume file is from another setup"
+            dec.load_state_dict(st["decoder"]); clf.load_state_dict(st["classifier"])
+            opt.load_state_dict(st["optimizer"])
+            history, best, start_ep = st["history"], st["best"], st["epoch"]
+            torch.set_rng_state(st["rng"])
+            if torch.cuda.is_available() and st.get("cuda_rng") is not None:
+                torch.cuda.set_rng_state(st["cuda_rng"])
+            print(f"  resumed after epoch {start_ep}/{args.epochs}, best so far epoch "
+                  f"{best.get('epoch')} (acc {best['accuracy']:.4f})", flush=True)
+    for ep in range(start_ep, args.epochs):
         dec.train(); clf.train(); tot = 0.0
         for bi, (x, y, m, v) in enumerate(dl_tr):
             x, y, m, v = x.to(device), y.to(device), m.to(device), v.to(device)
@@ -616,6 +655,13 @@ def main():
             star = "  <- best"
         print(f"  epoch {ep+1:>3}/{args.epochs}  loss {tot/len(tr):.4f}  "
               f"acc {acc:.4f}  ai_edited F1 {f1e:.4f}  IoU {miou:.4f}{star}", flush=True)
+        if not args.unfreeze:
+            save_resume(resume_path, {
+                "epoch": ep + 1, "encoder": args.encoder, "size": args.size,
+                "decoder": dec.state_dict(), "classifier": clf.state_dict(),
+                "optimizer": opt.state_dict(), "history": history, "best": best,
+                "rng": torch.get_rng_state(),
+                "cuda_rng": torch.cuda.get_rng_state() if torch.cuda.is_available() else None})
 
     val_accuracy = None
     if args.val_frac:

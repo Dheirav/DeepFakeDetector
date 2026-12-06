@@ -25,6 +25,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Tests: 84 in the files (was 46) for the split, the quality gate, the pair modes and the comparison.
 
 ### Results
+- Matched-set experiment, run 6 Dec 2026, one seed: adding 1,080 phone photos with matched SD 1.5
+  edits and regenerations failed all three pre-registered criteria (phone photos called real 78 of
+  102 = 0.765 against 0.80 needed; AUROC against unseen native fakes 0.782 against 0.797; OpenSDI
+  accuracy 0.779 and held-out recall 0.6925). Not adopted. Added `train_mask_head.py --extra-dir`
+  and `--resume`, `tools/make_matched_fakes.py` and `scripts/evaluation/matched_report.py`.
 - Pair experiment, one seed per arm, run 2 Dec 2026: paired beats the control on real-versus-edited
   errors (646 against 700, p = 0.007) and held-out mean recall (0.732 against 0.658), but is clearly
   worse on 102 photos from outside OpenSDI (43 against 61 called real, p = 0.00004). Not adopted.

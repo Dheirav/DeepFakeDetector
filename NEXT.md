@@ -8,7 +8,7 @@ handover.
 
 The headline model (CLIP ViT-B/16 mask head, 0.8040 on a split that also picked
 its best epoch, 0.723 mean recall on unseen generators) is unchanged since
-September. Two things were measured on 2 December 2026:
+September. Three things were measured, on 2 and 6 December 2026:
 
 - The pair experiment (one seed per arm) improved the OpenSDI numbers but made
   real photos worse, so it is not adopted.
@@ -16,6 +16,9 @@ September. Two things were measured on 2 December 2026:
   27 of the 32 flagged are called `ai_edited`. This is now the project's biggest
   weakness, and the earlier "one real photo in fourteen" figure was wrong for
   photographs from outside the dataset.
+
+- Adding matched phone-photo training data (6 December) did not fix it: all three
+  pre-registered criteria failed.
 
 Numbers and caveats are in the handover; do not quote them from here.
 
@@ -32,37 +35,23 @@ ps -eo pid,pcpu,rss,etime,args --sort=-rss | head -5 | cut -c1-150
 df -h /mnt/c | tail -1      # the real free disk, not df /
 ```
 
-## 1. The matched-set experiment (running)
+## 1. Decide what to do about the real-photo weakness
 
-The fix chosen on 2 December 2026 is to add real phone photos to the training data
-in all three classes, so the source cannot decide the label. 1,080 photos from the
-author's year folders (date-disjoint from the 102 test photos and from their event
-folders, edit-tagged photos dropped) each become a real image, an SD 1.5 inpainted
-edit composited into the original (so nothing outside the edit changes), and an SD
-1.5 full regeneration, all squashed to 512 and saved as JPEG q90 like the rest of the
-data. `tools/matched-chain.sh` then makes the same three images from the 102 test
-photos, trains with the matched set added (`--extra-dir`, `--pairs off`, so the
-OpenSDI test split is the headline run's and 0.8040 is comparable), and evaluates.
-`tools/matched-extra-eval.sh` runs the paired inputs and writes the verdict with
-`scripts/evaluation/matched_report.py`. Watch: `tools/matched-progress.sh --watch`.
+The matched-set experiment (6 December 2026, one seed) failed all three criteria
+set in advance, so it is closed and its result is in the handover. What is left
+is a choice, cheapest first:
 
-Criteria, fixed before any result and all required:
-
-1. real phone photos called real, default pipeline, at least 0.80 (headline 70 of 102);
-2. AUROC of p(real), 102 phone photos against 600 native unseen-generator fakes,
-   above the headline's 0.797 with the 95 percent bootstrap interval of the
-   difference above zero, because a shift of the operating point alone must not pass;
-3. OpenSDI test accuracy at least 0.78 and held-out mean recall at least 0.70.
-
-What a pass would not show: the fakes on phone photos come from one old generator
-and crude prompts, so it says nothing about newer generators on phone photos, and the
-photos are one household's devices. If it fails, record that and what it did to each
-number; the remaining options are a stricter abstain rule, or stating the limitation.
+- State the limitation and keep this a research prototype. The evidence for it
+  is already in the handover and `LIMITATIONS.md`.
+- A stricter abstain rule or gate. It costs only coverage, but do not tune it on the
+  102 photos and then report on them; hold some photos back first.
+- A larger or different data recipe (more photos, newer generators for the matched
+  fakes, a second seed). A big step, and the first attempt gives no sign it works.
 
 Do not open the photos or the generated images without asking, because they are
 personal.
 
-## 3. Measure whether the quality gate helps
+## 2. Measure whether the quality gate helps
 
 Its thresholds (withhold under 256px or JPEG quality 65, warn under 448px or 85)
 are read off a 7-cell grid where size and quality were lowered together, and
@@ -71,14 +60,14 @@ front and report coverage and accuracy-when-answered against the current figures
 (0.958 clean down to 0.705 at 224px q50). The own photos are all 540px or larger
 with JPEG quality 54 or above, so they say nothing about the gate.
 
-## 4. A second seed of the pair experiment (optional)
+## 3. A second seed of the pair experiment (optional)
 
 Only if the twin lead is worth pursuing. Each arm took about 75 minutes. The
 bootstrap intervals are over images, not seeds, so one seed cannot say how much of
 the 0.658 to 0.732 held-out gain is the pairing. The mechanism is also unexplained:
 the gain is on `ai_generated` cells, where the hypothesis predicts nothing.
 
-## 5. Backups
+## 4. Backups
 
 Done on 2026-12-02: the archive and the model checkpoints (including `clipL448`) are
 copied and verified on the real D: drive at `D:\Backups\deepfake\`. Note that

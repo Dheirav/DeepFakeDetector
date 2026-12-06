@@ -179,6 +179,36 @@ honest in-distribution number for the current recipe: 0.8044 with the epoch chos
 on validation. Pair accuracy is low for both arms, so the twin problem is not
 solved.
 
+## The matched-set experiment (run 6 Dec 2026, one seed): did not work
+
+The fix tried for the real-photo weakness was to widen the real class with phone
+photos in all three classes, so the source cannot decide the label. 1,080 of the
+author's photos (date-disjoint from the 102 test photos and from their event
+folders, edit-tagged photos dropped) each became a real image, an SD 1.5 inpainted
+edit composited into the original, and an SD 1.5 full regeneration, all squashed to
+512 and saved as JPEG q90. They were added to the OpenSDI training data only
+(`--extra-dir`, `--pairs off`), so the OpenSDI test split is the headline run's.
+The criteria were written before any result and all three were required.
+
+| criterion | needed | result |
+|---|---|---|
+| phone photos called real, default pipeline | at least 0.80 | 78 of 102 = 0.765 (Wilson 0.67 to 0.84), headline 70 (McNemar p = 0.17) |
+| AUROC, 102 photos against 600 native unseen fakes | above 0.797, interval of the difference above 0 | 0.782, difference -0.016 (95 percent -0.047 to +0.018) |
+| OpenSDI accuracy and held-out mean recall | at least 0.78 and 0.70 | 0.779 and 0.6925 (headline 0.8040 and 0.723) |
+
+All three failed, so the fix did not work. The photo gain is within noise, the
+separation did not improve (which is the check against a shift of the operating
+point), and OpenSDI got a little worse. On the matched test triples the new model
+reads 0.745 real, 0.549 edited and 0.961 generated against 0.657, 0.373 and 0.176
+for the headline, but the large gain is on full regenerations from the same
+generator that made the training fakes, so it shows the model learned that
+generator on phone photos and says nothing about newer ones. One seed, one old
+generator with fixed prompts, one household's devices. It shows that this recipe
+did not fix the weakness, not that no data recipe would. Run folder:
+`results/mask_head_clip448_phone_matched` (the training run was killed twice from
+outside by WSL restarts before it completed; `train_mask_head.py --resume` now
+saves state each epoch).
+
 ## What is deliberately not going to be done
 
 Each of these was considered and either measured or reasoned out. Do not

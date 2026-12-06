@@ -11,13 +11,15 @@ export PYTHONUNBUFFERED=1
 st() { echo "$1 $(date +%s)" >> $S; }
 while pgrep -f "[m]ake_matched_fakes.py --src /mnt" >/dev/null; do sleep 20; done
 st train-set-built
-$HOME/venvs/gen/bin/python tools/make_matched_fakes.py --src my_photos/real --out data_sources/phone_matched_test \
-  > logs/make_matched_test.log 2>&1 || { st FAILED-test-triples; exit 1; }
+if [ "$(ls data_sources/phone_matched_test/real 2>/dev/null | wc -l)" -lt 102 ]; then   # skipped on a restart
+  $HOME/venvs/gen/bin/python tools/make_matched_fakes.py --src my_photos/real --out data_sources/phone_matched_test \
+    > logs/make_matched_test.log 2>&1 || { st FAILED-test-triples; exit 1; }
+fi
 st test-triples-built
 nice -n 10 $PY -u scripts/training/train_mask_head.py \
   --encoder clip:ViT_B_16 --size 448 --data_dir data_sources/opensdi_large \
   --mask_dir data_sources/opensdi_large_masks --max-per-class 4500 --epochs 10 --batch 8 \
-  --class-weights 1.5 1.0 1.0 --pairs off --val-frac 0.15 --workers 2 \
+  --class-weights 1.5 1.0 1.0 --pairs off --val-frac 0.15 --workers ${WORKERS:-2} \
   --extra-dir data_sources/phone_matched --out $R > logs/matched_train.log 2>&1 \
   || { st FAILED-train; exit 1; }
 st trained

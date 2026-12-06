@@ -9,7 +9,7 @@ show() {
   echo "--- matched training set"; tools/gen-progress.sh | sed -n 2,3p
   [ -s "$S" ] || { echo "chain not started"; return; }
   echo "--- stages: $(cut -d' ' -f1 $S | tr '\n' ' ')"
-  if grep -q test-triples-built "$S" && ! grep -q trained "$S"; then echo "--- training"; tools/train-progress.sh logs/matched_train.log | head -8
+  if grep -q test-triples-built "$S" && ! grep -q trained "$S"; then echo "--- training"; START=$(awk '$1=="test-triples-built"{print $2}' "$S") tools/train-progress.sh logs/matched_train.log | head -8
   elif grep -q train-set-built "$S" && ! grep -q test-triples-built "$S"; then echo "--- test triples: $(ls data_sources/phone_matched_test/real 2>/dev/null | wc -l)/102"; fi
   grep -q FAILED "$S" && echo "A STAGE FAILED, see logs/matched_*.log"
   grep -q ALLDONE "$S" && echo ALLDONE

@@ -50,3 +50,37 @@ class BuildExtrasTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResumeFileTest(unittest.TestCase):
+    """The per-epoch resume file survives a round trip and never leaves a half-written file."""
+
+    def test_round_trip_keeps_weights_best_and_history(self):
+        import tempfile
+        import numpy as np
+        import torch
+        from training.train_mask_head import load_resume, save_resume
+        net = torch.nn.Linear(3, 2)
+        opt = torch.optim.AdamW(net.parameters())
+        net(torch.ones(1, 3)).sum().backward()
+        opt.step()
+        state = {"epoch": 4, "decoder": net.state_dict(), "optimizer": opt.state_dict(),
+                 "history": [{"epoch": 1, "accuracy": 0.7}],
+                 "best": {"epoch": 3, "accuracy": 0.77, "probs": np.arange(6.0).reshape(2, 3)},
+                 "rng": torch.get_rng_state()}
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "resume.pt")
+            save_resume(p, state)
+            self.assertEqual(os.listdir(d), ["resume.pt"])      # the .tmp was replaced, not left
+            got = load_resume(p)
+        self.assertEqual(got["epoch"], 4)
+        self.assertEqual(got["best"]["epoch"], 3)
+        self.assertTrue((got["best"]["probs"] == state["best"]["probs"]).all())
+        self.assertTrue(torch.equal(got["decoder"]["weight"], net.state_dict()["weight"]))
+        net2 = torch.nn.Linear(3, 2)
+        opt2 = torch.optim.AdamW(net2.parameters())
+        net2.load_state_dict(got["decoder"]); opt2.load_state_dict(got["optimizer"])   # loadable
+
+    def test_missing_file_is_none(self):
+        from training.train_mask_head import load_resume
+        self.assertIsNone(load_resume("/nonexistent/resume.pt"))

@@ -335,7 +335,13 @@ through (called anything but real: flux 0.69 to 0.56, sdxl 0.845 to 0.60, sd3
 0.715 to 0.635) and AUROC does not improve (0.797 to 0.778), so it moves the
 operating point and does not fix the model. The real class is too narrow: native
 COCO real photos separate from the same fakes at AUROC 0.933, phone photos at
-0.797.
+0.797. The obvious data fix was tried and did not work either: adding 1,080 of the
+author's phone photos with matched SD 1.5 edits and regenerations to training lifted
+the share called real only from 70 to 78 of 102 (0.765, short of the 0.80 set in
+advance, McNemar p = 0.17), left the separation unchanged (AUROC 0.782 against
+0.797, interval of the difference -0.047 to +0.018) and cost a little on OpenSDI
+(accuracy 0.779, held-out recall 0.6925). One seed. This is a limitation of the
+current model and recipe, and the README should not suggest otherwise.
 
 **The `ai_generated` cross-generator column has no control.** Both sd15 test shards
 sampled happened to hold `ai_edited`, so that column cannot separate "unseen

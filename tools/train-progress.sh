@@ -7,7 +7,8 @@
 log=${1:?log path}; shift
 show() {
   [ -f "$log" ] || { echo "no log yet"; return; }
-  start=$(stat -c %W "$log" 2>/dev/null); [ "$start" = 0 ] && start=$(stat -c %Y "$log")
+  # START (epoch seconds) overrides the log's creation time, which is wrong when a restart reuses the file
+  start=${START:-$(stat -c %W "$log" 2>/dev/null)}; [ "$start" = 0 ] && start=$(stat -c %Y "$log")
   now=$(date +%s); el=$((now - start))
   per=$(grep -oE 'batch [0-9]+/[0-9]+' "$log" | tail -1 | sed 's|.*/||')
   tot_ep=$(grep -oE 'epoch +[0-9]+/[0-9]+' "$log" | tail -1 | sed 's|.*/||')
